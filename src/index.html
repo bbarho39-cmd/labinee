@@ -2,13 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>لبيني – دفتر الديون</title>
-<meta name="claude:search" content="لبيني تطبيق دفتر ديون للمحلات في سوريا بيحل محل الدفتر الورقي. بتضيف زبون وبتسجل دين أو دفعة بضغطتين وبتشوف مين عليه كم. فيها قايمة جانبية فيها إحصائيات ونسخة احتياطية. ألوان هادئة أخضر مائي ودفتر مع إشارة صح. شبيه بتطبيقات دفتر الحسابات والديون.">
+<title>وفيني – دفتر الديون</title>
+<meta name="claude:search" content="وفيني تطبيق دفتر ديون للمحلات في سوريا بيحل محل الدفتر الورقي. بتضيف زبون وبتسجل دين أو دفعة بضغطتين وبتشوف مين عليه كم. فيها قايمة جانبية فيها إحصائيات ونسخة احتياطية. ألوان هادئة أخضر مائي ودفتر مع إشارة صح. شبيه بتطبيقات دفتر الحسابات والديون.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="لبيني">
+<meta name="apple-mobile-web-app-title" content="وفيني">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1f7a6d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -70,31 +70,45 @@ h2.pg{margin:6px 0 12px;font-size:24px}
 h4.sec{margin:18px 0 8px;font-size:17px;color:var(--mut)}
 textarea.ta{width:100%;min-height:90px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;margin-bottom:10px;direction:ltr}
 .note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;line-height:1.7}
+.sum b.b2{font-size:28px;margin-top:0}
+.menu{position:relative}.dot{position:absolute;top:8px;left:8px;width:10px;height:10px;border-radius:50%;background:var(--debt)}
+.cur{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.cur button{padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.cur button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cur button.on{color:#0f1f1c}}
+:root[data-theme="dark"] .cur button.on{color:#0f1f1c}
+.cust .big{line-height:1.3}
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
 <script>
-const LOGO='<svg width="52" height="52" viewBox="0 0 64 64" aria-label="لبيني"><rect width="64" height="64" rx="18" fill="#1f7a6d"/><path d="M14 20c6-3 13-3 18 1 5-4 12-4 18-1v27c-6-3-13-3-18 1-5-4-12-4-18-1z" fill="#fff"/><path d="M32 21v27" stroke="#1f7a6d" stroke-width="2.5"/><path d="M38 30l4 4 7-8" fill="none" stroke="#e9a23b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 29h9M18 35h9M18 41h7" stroke="#b9d9d2" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const LOGO='<svg width="52" height="52" viewBox="0 0 64 64" aria-label="وفيني"><rect width="64" height="64" rx="18" fill="#1f7a6d"/><path d="M14 20c6-3 13-3 18 1 5-4 12-4 18-1v27c-6-3-13-3-18 1-5-4-12-4-18-1z" fill="#fff"/><path d="M32 21v27" stroke="#1f7a6d" stroke-width="2.5"/><path d="M38 30l4 4 7-8" fill="none" stroke="#e9a23b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 29h9M18 35h9M18 41h7" stroke="#b9d9d2" stroke-width="2.5" stroke-linecap="round"/></svg>';
 const KEY='lubayni.v1';
 let db={c:[]},view='home',cur=null,q='',sheet=null,confirmDel=null;
 try{const s=localStorage.getItem(KEY);if(s)db=JSON.parse(s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
-const fmt=n=>Math.abs(n).toLocaleString('en-US')+' ل.س';
-const bal=c=>c.t.reduce((s,t)=>s+(t.k==='d'?t.a:-t.a),0);
+const fmt=(n,k)=>Math.abs(n).toLocaleString('en-US')+' '+CS[k||'s'];
+const CS={s:'ل.س',u:'$'};
+const bal=(c,k)=>c.t.reduce((s,t)=>(t.cur||'s')===(k||'s')?s+(t.k==='d'?t.a:-t.a):s,0);
+const owed=c=>['s','u'].filter(k=>bal(c,k)>0).map(k=>[k,bal(c,k)]);
+const sk=c=>(owed(c).length?1e15:0)+(c.t.length?c.t[c.t.length-1].d:0);
+const balH=c=>{const o=owed(c);return o.length?o.map(([k,v])=>fmt(v,k)).join('<br>'):'مسدّد ✓'};
+const both=(a,b)=>(a||!b?fmt(a,'s'):'')+(a&&b?'<br>':'')+(b?fmt(b,'u'):'');
+const lastCur=()=>{try{return localStorage.getItem('lubayni.cur')||'s'}catch(e){return 's'}};
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const day=ts=>new Date(ts).toLocaleDateString('ar-SY-u-nu-latn',{day:'numeric',month:'long'});
 const num=v=>parseFloat(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,''));
 function render(){
  const a=document.getElementById('app');
  if(view==='home'){
-  const tot=db.c.reduce((s,c)=>s+Math.max(bal(c),0),0),n=db.c.filter(c=>bal(c)>0).length;
-  const list=db.c.filter(c=>c.n.includes(q.trim())).sort((x,y)=>bal(y)-bal(x));
-  a.innerHTML=`<div class="top">${LOGO}<div><h1>لبيني</h1><small>دفتر ديونك بجيبتك</small></div><button class="menu" id="mn" aria-label="القائمة">☰</button></div>
-  <div class="sum"><span>الديون اللي ببرّا</span><b>${fmt(tot)}</b><span>${n?n+' زبون عليهم دين':'ما في ديون حالياً'}</span></div>
-  ${db.c.length&&Date.now()-bkT()>6048e5?'<button class="link" id="nb">💾 ما عملت نسخة احتياطية من فترة، اضغط هون</button>':''}
+  const n=db.c.filter(c=>owed(c).length).length,ts=db.c.reduce((s,c)=>s+Math.max(bal(c,'s'),0),0),tu=db.c.reduce((s,c)=>s+Math.max(bal(c,'u'),0),0);
+  const list=db.c.filter(c=>c.n.includes(q.trim())).sort((x,y)=>sk(y)-sk(x));
+  a.innerHTML=`<div class="top">${LOGO}<div><h1>وفيني</h1><small>دفتر ديونك بجيبتك</small></div><button class="menu" id="mn" aria-label="القائمة">☰${db.c.length&&Date.now()-bkT()>12096e5?'<i class="dot"></i>':''}</button></div>
+  <div class="sum"><span>الديون اللي ببرّا</span>${ts>0||tu===0?`<b>${fmt(ts,'s')}</b>`:''}${tu>0?`<b class="b2">${fmt(tu,'u')}</b>`:''}<span>${n?n+' زبون عليهم دين':'ما في ديون حالياً'}</span></div>
+  
   ${db.c.length?`<input class="search" id="s" placeholder="دوّر على زبون..." value="${esc(q)}">`:''}
-  ${list.length?list.map(c=>{const b=bal(c);return`<button class="row" data-id="${c.id}"><div class="av">${esc(c.n[0])}</div><div class="nm"><b>${esc(c.n)}</b><small>${c.t.length?'آخر حركة '+day(c.t[c.t.length-1].d):'بدون حركات'}</small></div><div class="bal ${b>0?'d':'z'}">${b>0?fmt(b):'مسدّد ✓'}</div></button>`}).join(''):`<div class="empty">${db.c.length?'ما في زبون بهالاسم':'دفترك فاضي.<br>اضغط «زبون جديد» وابدأ سجّل.'}</div>`}
+  ${list.length?list.map(c=>{return`<button class="row" data-id="${c.id}"><div class="av">${esc(c.n[0])}</div><div class="nm"><b>${esc(c.n)}</b><small>${c.t.length?'آخر حركة '+day(c.t[c.t.length-1].d):'بدون حركات'}</small></div><div class="bal ${owed(c).length?'d':'z'}" style="text-align:left">${balH(c)}</div></button>`}).join(''):`<div class="empty">${db.c.length?'ما في زبون بهالاسم':'دفترك فاضي.<br>اضغط «زبون جديد» وابدأ سجّل.'}</div>`}
   <button class="fab" id="add">+ زبون جديد</button>`;
   const s=document.getElementById('s');if(s)s.oninput=e=>{q=e.target.value;const p=e.target.selectionStart;render();const n=document.getElementById('s');n.focus();n.setSelectionRange(p,p)};
   a.querySelectorAll('.row').forEach(r=>r.onclick=()=>{cur=r.dataset.id;view='cust';confirmDel=null;render();scrollTo(0,0)});
@@ -103,13 +117,13 @@ function render(){
   const nb=document.getElementById('nb');if(nb)nb.onclick=()=>{view='backup';render()};
  }else if(view==='bye'){byeView(a)}else if(view==='stats'){statsView(a)}else if(view==='backup'){backupView(a)}else{
   const c=db.c.find(x=>x.id===cur);if(!c){view='home';return render()}
-  const b=bal(c),ph=(c.p||'').replace(/\D/g,'').replace(/^0/,'963');
-  const msg=encodeURIComponent(`مرحبا ${c.n}، تذكير لطيف: المتبقي عليك ${Math.abs(b).toLocaleString('en-US')} ل.س. الله يعطيك العافية 🌿`);
+  const ow=owed(c),cr=['s','u'].filter(k=>bal(c,k)<0),ph=(c.p||'').replace(/\D/g,'').replace(/^0/,'963');
+  const msg=encodeURIComponent(`مرحبا ${c.n}، تذكير لطيف: المتبقي عليك ${ow.map(([k,v])=>fmt(v,k)).join(' و ')}. الله يعطيك العافية 🌿`);
   a.innerHTML=`<button class="back" id="bk">→ رجوع</button>
-  <div class="cust"><h2>${esc(c.n)}</h2><div class="big ${b>0?'d':'z'}">${b>0?fmt(b):b<0?'له '+fmt(b):'مسدّد ✓'}</div><p>${b>0?'المتبقي عليه':b<0?'دفع زيادة':'ما عليه شي'}</p></div>
+  <div class="cust"><h2>${esc(c.n)}</h2><div class="big ${ow.length?'d':'z'}">${ow.length?ow.map(([k,v])=>fmt(v,k)).join('<br>'):cr.length?cr.map(k=>'له '+fmt(bal(c,k),k)).join('<br>'):'مسدّد ✓'}</div><p>${ow.length?'المتبقي عليه':cr.length?'دفع زيادة':'ما عليه شي'}</p></div>
   <div class="btns"><button class="b dbt" id="d">+ دين جديد</button><button class="b pay" id="p">استلمت دفعة</button></div>
-  ${ph&&b>0?`<a class="link" href="https://wa.me/${ph}?text=${msg}" target="_blank" rel="noopener">ذكّره عالواتساب</a>`:''}
-  <div>${c.t.length?[...c.t].reverse().map(t=>`<div class="tx"><div class="i"><b>${t.k==='d'?'دين':'دفعة'}</b><small>${day(t.d)}${t.m?' · '+esc(t.m):''}</small></div><div class="a ${t.k}">${t.k==='d'?'+':'−'} ${fmt(t.a)}</div><button class="x" data-t="${t.id}" aria-label="احذف">✕</button></div>`).join(''):'<div class="empty">ما في حركات بعد</div>'}</div>
+  ${ph&&ow.length?`<a class="link" href="https://wa.me/${ph}?text=${msg}" target="_blank" rel="noopener">ذكّره عالواتساب</a>`:''}
+  <div>${c.t.length?[...c.t].reverse().map(t=>`<div class="tx"><div class="i"><b>${t.k==='d'?'دين':'دفعة'}</b><small>${day(t.d)}${t.m?' · '+esc(t.m):''}</small></div><div class="a ${t.k}">${t.k==='d'?'+':'−'} ${fmt(t.a,t.cur)}</div><button class="x" data-t="${t.id}" aria-label="احذف">✕</button></div>`).join(''):'<div class="empty">ما في حركات بعد</div>'}</div>
   <div style="height:16px"></div>
   <button class="link del" id="dc">${confirmDel==='c'?'اضغط مرة تانية للتأكيد: احذف الزبون':'احذف الزبون'}</button>`;
   document.getElementById('bk').onclick=()=>{view='home';render()};
@@ -125,35 +139,36 @@ function byeView(a){try{const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.P
  document.getElementById('rt').onclick=()=>{view='home';render()}}
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 function openSheet(){
- const t=sheet.t,o=document.createElement('div');o.className='ov';
- o.innerHTML=`<div class="sheet">${t==='new'?`<h3>زبون جديد</h3><input id="n" placeholder="الاسم" autocomplete="off"><input id="ph" placeholder="رقم الموبايل (اختياري)" inputmode="tel">`:`<h3>${t==='d'?'دين جديد':'دفعة مستلمة'}</h3><input class="amt" id="am" placeholder="0" inputmode="decimal" autocomplete="off"><input id="nt" placeholder="ملاحظة (اختياري) مثلاً: خبز وسكر">`}<p class="err" id="er"></p><button class="go ${t==='d'?'dbt':''}" id="ok">${t==='new'?'✓ احفظ الزبون':t==='d'?'✓ احفظ الدين':'✓ احفظ الدفعة'}</button><button class="no" id="cx">إلغاء</button></div>`;
+ const t=sheet.t,o=document.createElement('div');o.className='ov';let cu=(()=>{const c=db.c.find(x=>x.id===cur);return c&&c.t.length&&c.t[c.t.length-1].cur||lastCur()})();
+ o.innerHTML=`<div class="sheet">${t==='new'?`<h3>زبون جديد</h3><input id="n" placeholder="الاسم" autocomplete="off"><input id="ph" placeholder="رقم الموبايل (اختياري)" inputmode="tel">`:`<h3>${t==='d'?'دين جديد':'دفعة مستلمة'}</h3><div class="cur"><button type="button" data-k="s" class="${cu==='s'?'on':''}">ليرة سورية</button><button type="button" data-k="u" class="${cu==='u'?'on':''}">دولار $</button></div><input class="amt" id="am" placeholder="0" inputmode="decimal" autocomplete="off"><input id="nt" placeholder="ملاحظة (اختياري) مثلاً: خبز وسكر">`}<p class="err" id="er"></p><button class="go ${t==='d'?'dbt':''}" id="ok">${t==='new'?'✓ احفظ الزبون':t==='d'?'✓ احفظ الدين':'✓ احفظ الدفعة'}</button><button class="no" id="cx">إلغاء</button></div>`;
  document.body.appendChild(o);
  const close=()=>{sheet=null;o.remove()};
  o.onclick=e=>{if(e.target===o)close()};
  o.querySelector('#cx').onclick=close;
  o.addEventListener('keydown',e=>{if(e.key==='Enter')o.querySelector('#ok').click()});
- const am=o.querySelector('#am');if(am)am.oninput=()=>{const v=num(am.value);o.querySelector('#ok').textContent=(t==='d'?'✓ احفظ الدين':'✓ احفظ الدفعة')+(v>0?' '+v.toLocaleString('en-US')+' ل.س':'')};
+ const am=o.querySelector('#am');const upd=()=>{const v=num(am.value);o.querySelector('#ok').textContent=(t==='d'?'✓ احفظ الدين':'✓ احفظ الدفعة')+(v>0?' '+v.toLocaleString('en-US')+' '+CS[cu]:'')};
+ if(am){am.oninput=upd;o.querySelectorAll('.cur button').forEach(b=>b.onclick=()=>{cu=b.dataset.k;o.querySelectorAll('.cur button').forEach(x=>x.classList.toggle('on',x===b));upd()})}
  setTimeout(()=>o.querySelector('input').focus(),50);
  o.querySelector('#ok').onclick=()=>{
   const er=o.querySelector('#er');
   if(t==='new'){const n=o.querySelector('#n').value.trim();if(!n){er.textContent='اكتب اسم الزبون';return}
    const id='c'+Date.now();db.c.push({id,n,p:o.querySelector('#ph').value.trim(),t:[]});save();cur=id;view='cust';close();render();toast('تم حفظ الزبون ✓');return}
   const a=num(o.querySelector('#am').value);if(!(a>0)){er.textContent='اكتب المبلغ بالأرقام';return}
-  db.c.find(x=>x.id===cur).t.push({id:'t'+Date.now(),a,k:t,d:Date.now(),m:o.querySelector('#nt').value.trim()});save();close();view='home';q='';render();scrollTo(0,0);toast(t==='d'?'تم حفظ الدين ✓':'تم حفظ الدفعة ✓');
+  db.c.find(x=>x.id===cur).t.push({id:'t'+Date.now(),a,k:t,cur:(()=>{try{localStorage.setItem('lubayni.cur',cu)}catch(e){}return cu})(),d:Date.now(),m:o.querySelector('#nt').value.trim()});save();close();view='home';q='';render();scrollTo(0,0);toast(t==='d'?'تم حفظ الدين ✓':'تم حفظ الدفعة ✓');
  };
 }
 const bkT=()=>{try{return +localStorage.getItem('lubayni.bk')||0}catch(e){return 0}};
 const mark=()=>{try{localStorage.setItem('lubayni.bk',Date.now())}catch(e){}};
-function openMenu(){const o=document.createElement('div');o.className='ov side';o.innerHTML=`<div class="drawer"><div class="top">${LOGO}<div><h1>لبيني</h1></div></div><button class="mi" data-v="home">🏠 الرئيسية</button><button class="mi" data-v="stats">📊 الإحصائيات</button><button class="mi" data-v="backup">💾 النسخة الاحتياطية</button><button class="mi" data-v="bye">🚪 خروج</button></div>`;document.body.appendChild(o);o.onclick=e=>{const b=e.target.closest('.mi');if(b){view=b.dataset.v;o.remove();render();scrollTo(0,0)}else if(e.target===o)o.remove()}}
-function rowH(c,sub){const b=bal(c);return`<button class="row" data-id="${c.id}"><div class="av">${esc(c.n[0])}</div><div class="nm"><b>${esc(c.n)}</b><small>${sub||''}</small></div><div class="bal d">${fmt(b)}</div></button>`}
+function openMenu(){const o=document.createElement('div');o.className='ov side';o.innerHTML=`<div class="drawer"><div class="top">${LOGO}<div><h1>وفيني</h1></div></div><button class="mi" data-v="home">🏠 الرئيسية</button><button class="mi" data-v="stats">📊 الإحصائيات</button><button class="mi" data-v="backup">💾 النسخة الاحتياطية</button><button class="mi" data-v="bye">🚪 خروج</button></div>`;document.body.appendChild(o);o.onclick=e=>{const b=e.target.closest('.mi');if(b){view=b.dataset.v;o.remove();render();scrollTo(0,0)}else if(e.target===o)o.remove()}}
+function rowH(c,sub){return`<button class="row" data-id="${c.id}"><div class="av">${esc(c.n[0])}</div><div class="nm"><b>${esc(c.n)}</b><small>${sub||''}</small></div><div class="bal d" style="text-align:left">${balH(c)}</div></button>`}
 function goCust(a){a.querySelectorAll('.row').forEach(r=>r.onclick=()=>{cur=r.dataset.id;view='cust';confirmDel=null;render();scrollTo(0,0)})}
 function statsView(a){
- const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();let d=0,p=0;
- db.c.forEach(c=>c.t.forEach(t=>{if(t.d>=m0){t.k==='d'?d+=t.a:p+=t.a}}));
- const owe=db.c.filter(c=>bal(c)>0).sort((x,y)=>bal(y)-bal(x)),tot=owe.reduce((s,c)=>s+bal(c),0);
+ const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();const mo={s:{d:0,p:0},u:{d:0,p:0}};
+ db.c.forEach(c=>c.t.forEach(t=>{if(t.d>=m0){mo[t.cur||'s'][t.k]+=t.a}}));
+ const owe=db.c.filter(c=>owed(c).length).sort((x,y)=>sk(y)-sk(x)),tot={s:0,u:0};db.c.forEach(c=>{tot.s+=Math.max(bal(c,'s'),0);tot.u+=Math.max(bal(c,'u'),0)});
  const late=owe.map(c=>{const ps=c.t.filter(t=>t.k==='p'),l=ps.length?ps[ps.length-1].d:c.t[0].d;return{c,days:Math.floor((Date.now()-l)/864e5)}}).filter(x=>x.days>=30).sort((x,y)=>y.days-x.days).slice(0,5);
  a.innerHTML=`<button class="back" id="bk">→ رجوع</button><h2 class="pg">الإحصائيات</h2>
- <div class="stats"><div class="st d"><small>ديون هالشهر</small><b>${fmt(d)}</b></div><div class="st p"><small>دفعات هالشهر</small><b>${fmt(p)}</b></div><div class="st"><small>كل الديون ببرّا</small><b>${fmt(tot)}</b></div><div class="st"><small>زبائن عليهم دين</small><b>${owe.length} من ${db.c.length}</b></div></div>
+ <div class="stats"><div class="st d"><small>ديون هالشهر</small><b>${both(mo.s.d,mo.u.d)}</b></div><div class="st p"><small>دفعات هالشهر</small><b>${both(mo.s.p,mo.u.p)}</b></div><div class="st"><small>كل الديون ببرّا</small><b>${both(tot.s,tot.u)}</b></div><div class="st"><small>زبائن عليهم دين</small><b>${owe.length} من ${db.c.length}</b></div></div>
  ${owe.length?`<h4 class="sec">أكتر ٥ زبائن عليهم دين</h4>${owe.slice(0,5).map(c=>rowH(c)).join('')}`:'<div class="empty">ما في ديون لتنعرض 🎉</div>'}
  ${late.length?`<h4 class="sec">ما دفعوا من أكتر من شهر</h4>${late.map(x=>rowH(x.c,'من '+x.days+' يوم')).join('')}`:''}`;
  document.getElementById('bk').onclick=()=>{view='home';render()};goCust(a);
@@ -162,7 +177,7 @@ function backupView(a){
  const code=JSON.stringify(db),t=bkT();
  a.innerHTML=`<button class="back" id="bk">→ رجوع</button><h2 class="pg">النسخة الاحتياطية</h2>
  <div class="note"><b>١) احفظ نسخة</b><br>ابعتها لحالك عالواتساب وخلّيها هناك. إذا ضاع التلفون أو انمسح المتصفح، بترجّعها بدقيقة.<br><small style="color:var(--mut)">${t?'آخر نسخة: '+day(t):'لسا ما عملت نسخة'}</small></div>
- <a class="link" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('نسخة لبيني:\n'+code)}">ابعتها لحالي عالواتساب</a>
+ <a class="link" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('نسخة وفيني:\n'+code)}">ابعتها لحالي عالواتساب</a>
  <textarea class="ta" id="cd" readonly>${esc(code)}</textarea>
  <button class="link" id="cp">انسخ النسخة</button>
  <div class="note" style="margin-top:18px"><b>٢) رجّع نسخة</b><br>الصق النسخة هون واضغط استرجاع.</div>
